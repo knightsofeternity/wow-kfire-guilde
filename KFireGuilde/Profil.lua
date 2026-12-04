@@ -59,10 +59,11 @@ end
 -- valeurs : { pseudo =, main =, role = } ; renvoie nil, message si quelque chose ne va pas.
 function ns.enregistrerProfil(valeurs)
 	local pseudo = nettoyerTexte(valeurs.pseudo, PSEUDO_MAX)
-	local main = nettoyerTexte(valeurs.main)
+	-- Forever accepte les noms en deux mots (« Prénom Nom ») : on garde l'espace,
+	-- une seule entre deux mots.
+	local main = nettoyerTexte(valeurs.main):gsub("%s+", " ")
 	local role = valeurs.role
 	if role and not ns.ROLES[role] then return nil, "rôle inconnu : " .. tostring(role) end
-	if main ~= "" and main:find("%s") then return nil, "le personnage principal est un nom de personnage, sans espace" end
 	local moi = ns.db.moi
 	moi.pseudo = pseudo ~= "" and pseudo or nil
 	moi.main = main ~= "" and ns.nomComplet(main) or nil

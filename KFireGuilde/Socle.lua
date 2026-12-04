@@ -7,7 +7,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON or "KFireGuilde"
-ns.VERSION = "0.2.0"
+ns.VERSION = "0.2.1"
 ns.PROTO = 1          -- version du protocole réseau : un message d'une autre version est ignoré
 ns.PREFIXE = "KFGU"   -- préfixe des messages d'addon (16 caractères au plus)
 

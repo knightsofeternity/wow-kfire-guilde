@@ -247,7 +247,9 @@ verifier(ns.comparerVersions("0.1.10", "0.1.9") == 1 and ns.comparerVersions("0.
 connecter(o)
 avancer(1)
 verifier(#ns.profilManquant() == 3, "au départ, il manque pseudo, perso principal et rôle")
-verifier(ns.enregistrerProfil({ pseudo = "Oura", main = "Ouranos Bis", role = "D" }) == nil, "un perso principal avec une espace est refusé")
+verifier(ns.enregistrerProfil({ pseudo = "Oura", main = "  Jean   Dupont ", role = "D" }) == true and ns.db.moi.main == "Jean Dupont-Chogall",
+	"un perso principal en deux mots est accepté, une seule espace")
+verifier(ns.prenom(ns.db.moi.main) == "Jean Dupont", "son prénom garde l'espace")
 verifier(ns.enregistrerProfil({ pseudo = "Oura", main = "Ouranos", role = "X" }) == nil, "un rôle inconnu est refusé")
 verifier(ns.enregistrerProfil({ pseudo = "  Oura|cff  ", main = "Ouranos", role = "D" }) == true and #ns.profilManquant() == 0,
 	"un profil complet est enregistré")
