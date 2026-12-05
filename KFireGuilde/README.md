@@ -28,7 +28,8 @@ Les demandes et les quêtes restent dans le jeu.
 | `/ke guilde` | la page Guilde |
 | `/ke demandes` | les demandes de la guilde (publier, prendre, honorer) |
 | `/ke artisanat` | qui sait fabriquer quoi |
-| `/ke evenements` | les événements de guilde, avec l'inscription en un clic |
+| `/ke evenements` | les raids du site de la guilde et les événements du calendrier du jeu, avec l'inscription en un clic |
+| `/ke raids` | les raids du site de la guilde (spé, puis Inscrit, Remplaçant, Retard, Peut-être, Absent ou Me retirer) |
 | `/ke stats` | la présence de la guilde : semaine type et meilleurs créneaux |
 | `/ke quetes` | les membres en ligne qui font les mêmes quêtes |
 | `/ke profil` | le formulaire de profil (pseudo KFIRE, perso principal, rôle) |
@@ -49,11 +50,12 @@ Les demandes et les quêtes restent dans le jeu.
 | `Metiers.lua` | métiers et recettes de chacun, « qui sait fabriquer » |
 | `Demandes.lua` | les demandes : publier, prendre, honorer, retirer, bulles |
 | `Evenements.lua` | lecture du calendrier du jeu et réponses |
+| `RaidsGuilde.lua` | raids du site (`Raids.lua`, écrit par le client KFIRE) et choix d'inscription en jeu |
 | `Presence.lua` | relevé du nombre de membres en ligne, semaine type |
 | `Quetes.lua` | quêtes en cours partagées, quêtes en commun |
 | `Interface.lua` | fenêtre, Accueil, Guilde, Options, formulaire, bulles, médaillon, `/ke` |
 | `PageDemandes.lua` | pages Demandes et Artisanat |
-| `PageEvenements.lua` | pages Événements et Statistiques |
+| `PageEvenements.lua` | pages Événements (raids du site, calendrier du jeu) et Statistiques |
 | `PageQuetes.lua` | page Quêtes |
 
 ## Tests

@@ -7,7 +7,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON or "KFireGuilde"
-ns.VERSION = "0.2.1"
+ns.VERSION = "0.3.0"
 ns.PROTO = 1          -- version du protocole réseau : un message d'une autre version est ignoré
 ns.PREFIXE = "KFGU"   -- préfixe des messages d'addon (16 caractères au plus)
 
@@ -100,6 +100,7 @@ function ns.preparerDB()
 	db.derniereSynchro = db.derniereSynchro or 0
 	db.noms = db.noms or {}          -- [id d'objet] = nom, pour chercher hors du cache du jeu
 	db.vus = db.vus or {}            -- ce qui a déjà fait l'objet d'une bulle
+	db.raidsInscriptions = db.raidsInscriptions or {}  -- [id du raid sur le site] = mon choix, lu par le client KFIRE
 	db.version = ns.VERSION          -- pour le client KFIRE, qui lit ce fichier jeu fermé
 	ns.db = db
 	return db

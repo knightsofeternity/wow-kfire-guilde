@@ -1,4 +1,4 @@
--- Banc hors jeu de KFIRE Guilde (lots 1 à 4). Lua 5.1, comme WoW.
+-- Banc hors jeu de KFIRE Guilde (lots 1 à 4, raids du site). Lua 5.1, comme WoW.
 --
 -- Plusieurs joueurs simulés, chacun avec son propre addon chargé (son propre
 -- environnement Lua), parlent sur un même canal de guilde factice. Le temps est
@@ -187,6 +187,8 @@ local function joueur(nom, opts)
 	end
 	env.C_Calendar = W.calendrier and W.calendrier(j) or nil
 	env.KFireGuildeDB = opts.db
+	env.KFireGuildeRaids = opts.raids   -- Raids.lua, écrit par le client KFIRE
+	env.UnitClass = function() return opts.classeNom or "Mage", opts.classe or "MAGE", 8 end
 	j.ns = {}
 	for _, f in ipairs(FICHIERS) do
 		local chunk = assert(loadfile(f))
@@ -642,6 +644,121 @@ verifier(o.ns.pages.artisanat.liste.lignes[1]._shown, "la page Artisanat liste l
 o.env.SlashCmdList.KFIREGUILDE("quetes")
 verifier(o.ns.pages.quetes:IsShown(), "/ke quetes ouvre la page Quêtes")
 
+
+-- ------------------------------------------------------------------ raids du site (Raids.lua)
+
+nouveauMonde()
+W.guilde = GUILDE
+-- ce que le client KFIRE écrit dans Raids.lua, deux heures avant ce moment
+local function raidsDuSite()
+	return {
+		maj = W.now - 7200, site = "https://www.guilde-ke.fr",
+		raids = {
+			{ id = 4322, titre = "Cœur du Magma", debut = W.now + 5 * 86400, fin = W.now + 5 * 86400 + 10800,
+				instance = { id = "mc", nom = "Cœur du Magma", type = "raid", taille = 40 }, meneur = "Trayn",
+				url = "https://www.guilde-ke.fr/calendar/?ke_event=1899", cibles = { tank = 2, heal = 5, dps = 13 },
+				inscrits = {} },
+			{ id = 4321, titre = "Premier raid|r", debut = W.now + 86400, fin = W.now + 86400 + 10800,
+				instance = { id = "onyxia", nom = "Repaire d'Onyxia", type = "raid", taille = 40 }, meneur = "Symbiio",
+				url = "https://www.guilde-ke.fr/calendar/?ke_event=1898", cibles = { tank = 2, heal = 5, dps = 13 },
+				inscrits = {
+					{ nom = "Symbiio", classe = "WARRIOR", spe = "protection", type = "tank", statut = "inscrit", ordre = 1 },
+					{ nom = "Malkai", classe = "PALADIN", spe = "sacre", type = "heal", statut = "retard", ordre = 2 },
+					{ nom = "Nenos", classe = "MAGE", spe = "feu", type = "range", statut = "inscrit", ordre = 3 },
+					{ nom = "Rogue", classe = "ROGUE", spe = "combat", type = "melee", statut = "inscrit", ordre = 4 },
+					{ nom = "Peutetre", classe = "HUNTER", spe = "survie", type = "range", statut = "peutetre", ordre = 5 },
+					{ nom = "Absent", classe = "DRUID", spe = "ours", type = "tank", statut = "absent", ordre = 6 },
+					"pas une table",
+				},
+				moi = { personnage = "Ouranos", classe = "PRIEST", spe = "ombre", type = "range", statut = "remplacant", ordre = 7 } },
+			{ id = 4300, titre = "Hier soir", debut = W.now - 86400, fin = W.now - 86400 + 10800, inscrits = {} },
+			{ id = 4310, titre = "Commencé il y a une heure", debut = W.now - 3600, fin = W.now + 7200, inscrits = {} },
+			{ titre = "sans id", debut = W.now },
+		},
+	}
+end
+o = joueur("Ouranos-Chogall", { raids = raidsDuSite(), classe = "PRIEST", classeNom = "Prêtre" })
+connecter(o)
+avancer(2)
+local rs = o.ns.listeRaids()
+verifier(#rs == 3 and rs[1].id == 4310 and rs[2].id == 4321 and rs[3].id == 4322,
+	"KFireGuildeRaids est lu : raids à venir et commencé depuis moins de 3 h, par date, les mauvais ignorés")
+local r1 = rs[2]
+verifier(#r1.inscrits == 6 and r1.inscrits[1].nom == "Symbiio" and r1.instance.nom == "Repaire d'Onyxia" and r1.cibles.dps == 13,
+	"un raid garde ses inscrits, son instance et ses cibles (tank, soins, dps)")
+local nr, cr = o.ns.remplissageRaid(r1)
+verifier(nr.tank == 1 and nr.heal == 1 and nr.dps == 2 and cr.heal == 5,
+	"remplissage : inscrits et retards comptent, mêlée + distance dans DPS, peut-être et absents non")
+local c0, origine0 = o.ns.monChoixRaid(r1)
+verifier(c0 and c0.statut == "remplacant" and origine0 == "site", "sans choix en jeu, « moi » du site fait foi")
+verifier(o.ns.texteSite(r1.titre) == "Premier raid||r", "un « | » venu du site ne devient pas un code du jeu")
+verifier(o.ns.maClasse() == "PRIEST", "la classe vient du jeu")
+
+-- s'inscrire
+verifier(select(2, o.ns.inscrireRaid(4321, nil, "inscrit")) == "choisis d'abord ta spé", "sans spé, pas d'inscription")
+verifier(o.ns.inscrireRaid(4321, "fureur", "inscrit") == nil, "une spé d'une autre classe est refusée")
+verifier(o.ns.inscrireRaid(4321, "ombre", "pasunstatut") == nil, "un statut inconnu est refusé")
+verifier(o.ns.inscrireRaid(9999, "ombre", "inscrit") == nil, "un raid inconnu est refusé")
+avancer(5)
+verifier(o.ns.inscrireRaid(4321, "ombre", "inscrit") == true, "Ouranos s'inscrit en Ombre")
+local ch = o.ns.db.raidsInscriptions[4321]
+verifier(ch and ch.personnage == "Ouranos" and ch.classe == "PRIEST" and ch.spe == "ombre" and ch.statut == "inscrit"
+	and ch.quand == W.now, "le choix est rangé dans KFireGuildeDB.raidsInscriptions (personnage sans royaume, classe, spé, statut, quand)")
+local c1, origine1 = o.ns.monChoixRaid(r1)
+verifier(c1.statut == "inscrit" and origine1 == "local", "le choix en jeu prime sur « moi » : plus récent que Raids.lua")
+verifier(o.ns.texteChoixRaid(r1):find("Ton choix : Inscrit, Ombre (envoyé au site au prochain /reload ou à la déconnexion)", 1, true),
+	"« Ton choix : … » s'affiche tout de suite")
+verifier(o.ns.inscrireRaid(4322, nil, "retire") == true and o.ns.db.raidsInscriptions[4322].spe == "",
+	"se retirer ne demande pas de spé")
+-- un choix plus ancien que le fichier du site : le site l'a déjà pris en compte (ou l'a écrasé)
+o.ns.db.raidsInscriptions[4321].quand = W.now - 3 * 3600
+verifier(select(2, o.ns.monChoixRaid(r1)) == "site", "un choix plus ancien que Raids.lua cède la place à « moi »")
+o.ns.db.raidsInscriptions[4321].quand = W.now
+
+-- la page
+o.ns.ouvrir("evenements")
+local pe = o.ns.pages.evenements
+verifier(pe:IsShown() and pe.raid:IsShown() and not pe.detail:IsShown() and pe.liste.lignes[2]._shown,
+	"avec Raids.lua, la page Événements s'ouvre sur les raids de la guilde")
+pe.liste.lignes[2]._scripts.OnClick(pe.liste.lignes[2])
+local rdp = pe.raid
+verifier(rdp.titre._text == "Premier raid||r" and rdp.remplissage._text:find("DPS (mêlée+distance)", 1, true)
+	and rdp.remplissage._text:find("2/13", 1, true) and rdp.inscrits._text:find("Symbiio", 1, true),
+	"le détail du raid : titre, remplissage par rôle, inscrits")
+verifier(rdp.specs[3]._text == "Ombre" and rdp.specs[3].cle == "ombre" and rdp.specs[3]._shown and not rdp.specs[4]._shown,
+	"les spés proposées sont celles du prêtre")
+rdp.specs[1]._scripts.OnClick(rdp.specs[1])
+rdp.statuts.peutetre._scripts.OnClick(rdp.statuts.peutetre)
+verifier(o.ns.db.raidsInscriptions[4321].spe == "discipline" and o.ns.db.raidsInscriptions[4321].statut == "peutetre",
+	"clic sur une spé puis sur « Peut-être » : le choix est rangé")
+verifier(rdp.choix._text:find("Ton choix : Peut-être, Discipline", 1, true), "et s'affiche aussitôt")
+rdp.lien._scripts.OnClick(rdp.lien)
+verifier(o.env.UISpecialFrames[#o.env.UISpecialFrames] == "KFireGuildeLien", "« Lien du raid » ouvre la fenêtre du lien à copier")
+pe.onglets.calendrier._scripts.OnClick(pe.onglets.calendrier)
+verifier(pe.detail:IsShown() and not pe.raid:IsShown(), "l'onglet Calendrier revient au calendrier du jeu")
+o.env.SlashCmdList.KFIREGUILDE("raids")
+verifier(pe.raid:IsShown(), "/ke raids montre les raids de la guilde")
+o.ns.ouvrir("accueil")
+verifier(o.ns.pages.accueil.corps._text:find("Prochain raid", 1, true), "l'accueil annonce le prochain raid")
+
+-- au retour, le choix est toujours là ; un choix de plus de 60 jours est oublié
+o.ns.db.raidsInscriptions[1234] = { personnage = "Ouranos", classe = "PRIEST", spe = "ombre", statut = "inscrit", quand = W.now - 61 * 86400 }
+deconnecter(o)
+local o2 = joueur("Ouranos-Chogall", { db = o.db, raids = raidsDuSite(), classe = "PRIEST" })
+connecter(o2)
+verifier(o2.ns.db.raidsInscriptions[4321] and o2.ns.db.raidsInscriptions[4321].statut == "peutetre"
+	and not o2.ns.db.raidsInscriptions[1234], "le choix survit au /reload, un vieux choix est oublié")
+o2.connecte = false
+
+-- sans Raids.lua (addon installé à la main, client sans compte lié)
+local sans = joueur("Malkai-Chogall", { classe = "PALADIN" })
+connecter(sans)
+verifier(#sans.ns.listeRaids() == 0 and sans.ns.donneesRaids() == nil, "sans Raids.lua, aucun raid et rien ne plante")
+sans.ns.ouvrir("evenements")
+verifier(not sans.ns.pages.evenements.raid:IsShown() and sans.ns.pages.evenements.detail:IsShown(),
+	"sans Raids.lua, la page s'ouvre sur le calendrier du jeu")
+verifier(sans.ns.inscrireRaid(4321, "sacre", "inscrit") == nil, "sans Raids.lua, pas d'inscription")
+sans.connecte = false
 
 -- ------------------------------------------------------------------ aucune erreur avalée
 

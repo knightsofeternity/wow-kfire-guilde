@@ -19,6 +19,7 @@ Version du 20/11/2026. Ce document fixe le contrat entre l'add-on, le client KFI
 | `magasins.metiers["perso/métier"]` | `_maj`, `metier`, `niveau`, `max`, `recettes` (« 2996,4343,s7418 ») |
 | `magasins.presence["AAAAMMJJ"]` | `_maj`, `h` (24 nombres séparés par des virgules, « - » si inconnu) |
 | `noms[id]` | nom d'un objet (ou d'un sort, `s` + numéro) |
+| `raidsInscriptions[id]` | mon choix sur un raid du site : `personnage` (sans royaume), `classe` (jeton du jeu), `spe` (clé du site), `statut` (`inscrit`, `remplacant`, `retard`, `peutetre`, `absent` ou `retire`), `quand` (`time()` du clic) |
 | `roster` | `date`, `guilde`, `royaume`, `membres[perso] = { niveau, classe, rang, rangIndex, vu }` (`vu` : dernière connexion estimée, heure du serveur) |
 
 Les demandes et les quêtes restent dans le jeu : elles ne remontent pas.
@@ -62,3 +63,17 @@ Il est facultatif : un serveur qui ne le connaît pas l'ignore, et le /played pa
 - Une ligne invalide est écartée, pas l'objet entier. Un `guild` invalide dans son ensemble est ignoré, sans faire échouer le /played.
 - Côté serveur, une guilde est identifiée par `guild_name` + `realm_norm`, sans tenir compte de la casse du nom. Chaque fiche (membre, métier) garde la version la plus récente (`updated_at`). La liste de guilde est remplacée par une photo plus récente (`snapshot_at`). La présence se fusionne : le plus grand nombre de chaque heure.
 - Le serveur relie un personnage à un membre KFIRE quand ce personnage figure dans le /played de ce membre (table `wow_played`). C'est ce qui permet à la page Guilde du site de pointer vers le profil KFIRE.
+
+## Raids du site de la guilde (0.3.0)
+
+Le site www.guilde-ke.fr est la source de vérité des raids et des inscriptions ; le serveur KFIRE n'y prend pas part.
+Seul un client lié à `kfire.guilde-ke.fr` s'en occupe.
+
+- Le client écrit `Interface/AddOns/KFireGuilde/Raids.lua` (dernier fichier du `.toc`) au démarrage, toutes les 15 minutes
+  et juste après avoir envoyé des inscriptions : `KFireGuildeRaids = { maj, site, raids = { { id, titre, debut, fin, instance,
+  meneur, url, cibles = { tank, heal, dps }, inscrits = { … }, moi } } }`, ou `KFireGuildeRaids = nil` sans compte lié.
+  Le jeu ne le relit qu'à la connexion ou au `/reload`.
+- Un clic en jeu range le choix dans `KFireGuildeDB.raidsInscriptions[id]`. Ce choix prime sur `moi` tant que son `quand`
+  est plus récent que `KFireGuildeRaids.maj`.
+- Quand le jeu écrit ses SavedVariables (`/reload`, déconnexion), le client envoie au site les choix dont `quand` est plus
+  récent que le dernier envoi réussi pour ce raid. Le site ignore un choix plus ancien qu'une modification faite ailleurs.

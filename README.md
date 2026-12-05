@@ -6,7 +6,7 @@ Détails dans [`KFireGuilde/README.md`](KFireGuilde/README.md).
 
 Normalement, c'est le client [KFIRE](https://github.com/knightsofeternity/kfire-client) qui
 l'installe dans Forever, quand la case « KFIRE Guilde » est cochée. Il y ajoute `Propose.lua`
-(le pseudo KFIRE du joueur) et lit ensuite la photo de la guilde laissée dans les SavedVariables.
+(le pseudo KFIRE du joueur) et `Raids.lua` (les raids du site de la guilde) et lit ensuite la photo de la guilde laissée dans les SavedVariables.
 
 ## Documents
 

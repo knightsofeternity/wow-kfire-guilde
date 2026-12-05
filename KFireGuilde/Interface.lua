@@ -315,6 +315,13 @@ local function construireAccueil(p)
 		local ouvertes, pourMoi = ns.compteDemandes()
 		lignes[#lignes + 1] = OR .. "Demandes|r : " .. ouvertes .. " ouverte(s)"
 			.. (pourMoi > 0 and (", " .. VERT .. pourMoi .. " que tu peux honorer|r") or "") .. "."
+		local raids = ns.listeRaids()
+		if #raids > 0 then
+			local r = raids[1]
+			local c = ns.monChoixRaid(r)
+			lignes[#lignes + 1] = OR .. "Prochain raid|r : " .. ns.texteSite(r.titre) .. ", " .. date("%A %d/%m à %Hh%M", r.debut)
+				.. (c and (" (" .. (ns.LIBELLES_STATUT_RAID[c.statut] or c.statut):lower() .. ")") or " (pas encore inscrit)") .. "."
+		end
 		local evs = ns.listeEvenements()
 		if #evs > 0 then
 			lignes[#lignes + 1] = OR .. "Prochain événement|r : " .. evs[1].titre .. ", " .. date("%A %d/%m à %Hh%M", evs[1].quand) .. "."
@@ -361,6 +368,9 @@ local function diagnostic()
 		("Fiches : %d membres, %d demandes, %d métiers, %d jours de présence, %d listes de quêtes ; calendrier : %s")
 			:format(compter("membres"), compter("demandes"), compter("metiers"), compter("presence"), compter("quetes"),
 				ns.calendrierDisponible() and "lisible" or "absent"),
+		("Raids du site : %s"):format(ns.donneesRaids()
+			and ("%d à venir, liste du %s"):format(#ns.listeRaids(), date("%d/%m %Hh%M", tonumber(ns.donneesRaids().maj) or 0))
+			or "aucun fichier du client KFIRE"),
 		"Dernière erreur : " .. (ns.derniereErreur or "aucune"),
 	}, "\n")
 end
@@ -618,6 +628,8 @@ SlashCmdList.KFIREGUILDE = function(arg)
 	elseif cmd == "options" then ns.ouvrir("options")
 	elseif cmd == "demandes" or cmd == "artisanat" or cmd == "evenements" or cmd == "stats" or cmd == "quetes" then
 		ns.ouvrir(cmd)
+	elseif cmd == "raids" then
+		ns.montrerRaids()
 	elseif cmd == "synchro" then
 		ns.demanderSynchro()
 		ns.dire("synchronisation demandée à la guilde.")
@@ -627,6 +639,6 @@ SlashCmdList.KFIREGUILDE = function(arg)
 		ns.db.reglages.medaillonCache = not ns.db.reglages.medaillonCache
 		ns.majMedaillon()
 	else
-		ns.dire("/ke : la fenêtre ; /ke guilde | demandes | artisanat | evenements | stats | quetes | profil | options ; /ke synchro ; /ke diag ; /ke medaillon")
+		ns.dire("/ke : la fenêtre ; /ke guilde | demandes | artisanat | evenements | raids | stats | quetes | profil | options ; /ke synchro ; /ke diag ; /ke medaillon")
 	end
 end
